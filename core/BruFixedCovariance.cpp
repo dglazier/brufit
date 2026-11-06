@@ -299,11 +299,37 @@ namespace FIT {
         SetNameTitle("BruMcmcFixedCovariance", "BruMcmcFixedCovariance minimiser");
     }
 
+    BruMcmcFixedCovariance::BruMcmcFixedCovariance(const TString& covFilePath, const TString& matrixName, 
+                                                   std::vector<Double_t> Nuser, Int_t Nburn, Float_t norm, 
+                                                   float target, float accmin, float accmax)
+        : BruMcmcCovariance(Nuser, Nburn, norm, target, accmin, accmax),
+          fCovFilePath(covFilePath),
+          fMatrixName(matrixName),
+          fListName(matrixName + "_Names") 
+    {
+        SetNameTitle("BruMcmcFixedCovariance", "BruMcmcFixedCovariance minimiser");
+    }
+
     BruMcmcFixedCovariance::BruMcmcFixedCovariance(const TString& covFilePath, const TString& matrixName,
                                                    const TString& initValuesFile, Double_t initScale,
                                                    std::vector<Int_t> Niters, Int_t Nburn, Float_t norm, 
                                                    float target, float accmin, float accmax)
         : BruMcmcCovariance(Niters, Nburn, norm, target, accmin, accmax),
+          fCovFilePath(covFilePath),
+          fMatrixName(matrixName),
+          fListName(matrixName + "_Names"),
+          fUseInitValues(kTRUE),
+          fInitValueFile(initValuesFile),
+          fInitValueScale(initScale)
+    {
+        SetNameTitle("BruMcmcFixedCovariance", "BruMcmcFixedCovariance minimiser");
+    }
+
+    BruMcmcFixedCovariance::BruMcmcFixedCovariance(const TString& covFilePath, const TString& matrixName,
+                                                   const TString& initValuesFile, Double_t initScale,
+                                                   std::vector<Double_t> Nuser, Int_t Nburn, Float_t norm, 
+                                                   float target, float accmin, float accmax)
+        : BruMcmcCovariance(Nuser, Nburn, norm, target, accmin, accmax),
           fCovFilePath(covFilePath),
           fMatrixName(matrixName),
           fListName(matrixName + "_Names"),
@@ -327,8 +353,21 @@ namespace FIT {
         SetNameTitle("BruMcmcFixedCovariance", "BruMcmcFixedCovariance minimiser");
     }
 
+    BruMcmcFixedCovariance::BruMcmcFixedCovariance(const TString& resultDir, const TString& resultMinimiser, 
+                                                   const TString& matrixName,
+                                                   std::vector<Double_t> Nuser, Int_t Nburn, Float_t norm, 
+                                                   float target, float accmin, float accmax)
+        : BruMcmcCovariance(Nuser, Nburn, norm, target, accmin, accmax),
+          fMatrixName(matrixName),
+          fListName(matrixName + "_Names"),
+          fCovDir(resultDir),
+          fMinimiserName(resultMinimiser)
+    {
+        SetNameTitle("BruMcmcFixedCovariance", "BruMcmcFixedCovariance minimiser");
+    }
+
     BruMcmcFixedCovariance::BruMcmcFixedCovariance(const BruMcmcFixedCovariance& other)
-        : BruMcmcCovariance(),
+        : BruMcmcCovariance(other),
           fCovFilePath(other.fCovFilePath),
           fMatrixName(other.fMatrixName),
           fListName(other.fListName),
@@ -370,22 +409,30 @@ namespace FIT {
 
         // Copy BruMcmcCovariance configurations
         _fNumItersVec = other._fNumItersVec;
+        _fUserScaleVec = other._fUserScaleVec;
+        _baseSamplesPerPar = other._baseSamplesPerPar;
+        _scaleSamplesByPars = other._scaleSamplesByPars;
         _iNIter = other._iNIter;
         _doSeq = other._doSeq;
         _doND = other._doND;
         _doCov = other._doCov;
         _tuneCovStep = other._tuneCovStep;
+        fTuneCovStep = other.fTuneCovStep;
         _tuneMode = other._tuneMode;
         _rhatWindowSize = other._rhatWindowSize;
         _rhatTarget = other._rhatTarget;
         _essFraction = other._essFraction;
         _rhatMaxRetries = other._rhatMaxRetries;
+        _NGibbs = other._NGibbs;
+        _coldTargetAcc = other._coldTargetAcc;
 
         // Synchronize proposal acceptance limits
         _propSeq.SetAcceptanceRange(fMinAcc, fMaxAcc);
         _propSeq.SetTargetAccept(fTargetAcc);
         _propCov.SetAcceptanceRange(fMinAcc, fMaxAcc);
         _propCov.SetTargetAccept(fTargetAcc);
+        _propSeq.SetGibbsBlockSize(_NGibbs);
+        _propCov.SetGibbsBlockSize(_NGibbs);
     }
 
     TObject* BruMcmcFixedCovariance::Clone(const char* /*newname*/) const {
@@ -752,6 +799,21 @@ namespace FIT {
         }
         
         InitModel();
+
+        auto activePars = fSetup->NonConstParsAndYields();
+        ConfigureSampleCounts(activePars.size());
+
+        // Reset per-chain cached state and locked Beta factor
+        fCachedBetaVal = -1.0;
+        fLastBetaFactor = 1.0;
+        fMeanNLL = 1e12;
+        fSigmaNLL = 0.0;
+        fMinNLL = 1e12;
+        fMaxRhat = BruMappedRhat::kConvergenceFailure;
+        fMinESS = 0.0;
+        fMeanESS = 0.0;
+        fWasRescued = kFALSE;
+        fPhase2EndParams.reset();
         
         // Reset proposal state and counters for clean per-bin execution
         _propSeq.ResetCounter();
@@ -766,17 +828,22 @@ namespace FIT {
         _propCov.SetAcceptanceRange(fMinAcc, fMaxAcc);
         _propCov.SetTargetAccept(fTargetAcc);
         
+        // Apply Gibbs block size from configuration
+        _propSeq.SetGibbsBlockSize(_NGibbs);
+        _propCov.SetGibbsBlockSize(_NGibbs);
+
         // CRITICAL: Ensure the yield mask is configured before any matrix tuning operations
         _propCov.SetYields(fSetup->Yields());
-
-        auto activePars = fSetup->NonConstParsAndYields();
+        _propCov.TuneCovarianceStep(kFALSE);
 
         // 1. Run Burn-in 
-        // ExecutePhase1_BurnIn internally calls ChangeNIter(), grabbing Niters[0]
-        if (!ExecutePhase1_BurnIn(10, 1)) {
-            std::cerr << "BruMcmcFixedCovariance::Run - FATAL: Phase 1 Burn-in failed for bin " 
-                      << setup.GetName() << "." << std::endl;
-            return;
+        // ExecutePhase1_BurnIn internally calls ChangeNIter(), grabbing _fNumItersVec[0]
+        if (_doSeq) {
+            if (!ExecutePhase1_BurnIn(10, 4)) {
+                std::cerr << "BruMcmcFixedCovariance::Run - FATAL: Phase 1 Burn-in failed for bin " 
+                          << setup.GetName() << "." << std::endl;
+                return;
+            }
         }
 
         // 2. Resolve, Load and Align Matrix for the current bin
@@ -819,48 +886,96 @@ namespace FIT {
 
         _propCov.SetCovariance(covMat, activePars);
         SaveStepInfo();
+        fTreeMCMC = nullptr;
         SetTag("");
         SetupBasicUsage();
         SetProposalFunction(_propCov);
 
-        // Advance the internal iteration counter to Niters[1]
-        // before launching the tuning and official covariance chains.
-        ChangeNIter(); 
+        // Snapshot parameters after burn-in and covariance alignment as the baseline
+        // so that trial chains during Phase 3 tuning and Phase 4 start from a clean baseline.
+        RooArgSet allParsAndYields(fSetup->ParsAndYields());
+        fPhase2EndParams.reset(dynamic_cast<RooArgSet*>(allParsAndYields.snapshot()));
 
-        // 4. Tune & Run
-        // _tuneCovStep acts as your DoTune() flag.
-        if (_tuneCovStep) {
+        // Determine official Phase 4 iteration count
+        Int_t covIters = 10000;
+        if (_fNumItersVec.size() >= 3) {
+            covIters = _fNumItersVec[2];
+        } else if (_fNumItersVec.size() >= 2) {
+            covIters = _fNumItersVec[1];
+        } else if (!_fNumItersVec.empty()) {
+            covIters = _fNumItersVec[0];
+        }
+
+        // Ensure _fNumItersVec has at least 3 elements so ExecutePhase4_Official picks up covIters
+        if (_fNumItersVec.size() < 3) {
+            Int_t burnIters = _fNumItersVec.empty() ? 1000 : _fNumItersVec[0];
+            _fNumItersVec = {burnIters, burnIters, covIters};
+        } else {
+            _fNumItersVec[2] = covIters;
+        }
+        SetNumIters(covIters);
+
+        // 3. Tune & Run
+        // If acceptance tuning or diagnostic tuning (Mapped R-hat + ESS) was requested:
+        if (fTuneCovStep || _tuneCovStep || _tuneMode == McmcTuneMode::kMappedRhat) {
+            if (fTuneCovStep || _tuneCovStep) {
+                std::cout << "--> Executing Standard Acceptance Tuning..." << std::endl;
+                ExecuteTuning_Acceptance(activePars, 8);
+            }
             if (_tuneMode == McmcTuneMode::kMappedRhat) {
                 std::cout << "--> Executing Diagnostic Tuning (R-hat + ESS)..." << std::endl;
-                ExecuteTuning_MappedRhat(activePars, 10);
-            } else {
-                std::cout << "--> Executing Standard Acceptance Tuning..." << std::endl;
-                ExecuteTuning_Acceptance(activePars, 10);
+                ExecuteTuning_MappedRhat(activePars, _rhatMaxRetries);
             }
         }
         
-        // Official Run (Automatically merges tuning trees!)
-        if (ExecutePhase4_Official() && fTreeMCMC != nullptr) {
-            std::cout << "\n*** Extracting Final Posterior Covariance Matrix ***" << std::endl;
-            
-            // Extract the refined empirical matrix from the accepted steps.
-            // Explicitly pass 0.0 for shrinkage/floor so the final saved matrix is pure.
-            TMatrixDSym finalCovMat = MakeMcmcCovarianceMatrix(fTreeMCMC, fNumBurnInSteps, kFALSE, 0.0, 0.0);
-            
-            if (fOutFile) {
-                fOutFile->cd();
-                finalCovMat.Write("PosteriorCovariance");
+        // 4. Official Run
+        Bool_t phase4Success = ExecutePhase4_Official();
+        if (!phase4Success) {
+            std::cerr << "BruMcmcFixedCovariance::Run - WARNING: Official Phase 4 chain failed or was aborted." << std::endl;
+        }
 
-                // Write parameter names list alongside the matrix so it can be reloaded directly
-                TList nameList;
-                nameList.SetName("PosteriorCovariance_Names");
-                for (auto* par : activePars) {
-                    nameList.Add(new TObjString(par->GetName()));
-                }
-                nameList.Write(nameList.GetName(), TObject::kSingleKey);
+        if (fTreeMCMC != nullptr) {
+            CalculateChainNLLStats();
 
-                std::cout << "--> Matrix successfully written to file as 'PosteriorCovariance'" << std::endl;
+            std::cout << "\n*** Calculating Sub-Set Diagnostics (R-hat & ESS) ***" << std::endl;
+            BruMappedRhat diagHelper;
+            std::vector<RooArgList> paramGroups = BuildDiagnosticGroups(activePars);
+            
+            Double_t maxRhat = 0.0;
+            Double_t minESS = 1e9;
+            Double_t sumESS = 0.0;
+            Int_t nEssGroups = 0;
+            
+            std::vector<Double_t> rhatVals(paramGroups.size());
+            std::vector<Double_t> essVals(paramGroups.size());
+
+            for (size_t i = 0; i < paramGroups.size(); ++i) {
+                std::pair<Double_t, Double_t> res = diagHelper.CalculateDiagnostics(fTreeMCMC, paramGroups[i]);
+                rhatVals[i] = res.first;
+                essVals[i] = res.second;
+                
+                if (res.first > maxRhat) maxRhat = res.first;
+                if (res.second < minESS) minESS = res.second;
+                sumESS += res.second;
+                nEssGroups++;
+                
+                TString groupName = (i == 0 && fSetup->Yields().getSize() > 0) ? "Yields" : Form("Physics_Block_%zu", i);
+                std::cout << " -> " << groupName << " [" << paramGroups[i].getSize() << " pars]" 
+                          << " | R-hat: " << Form("%.4f", rhatVals[i]) 
+                          << " | ESS: " << Form("%.1f", essVals[i]) << std::endl;
             }
+
+            fMaxRhat = maxRhat;
+            fMinESS  = (nEssGroups > 0) ? minESS : 0.0;
+            fMeanESS = (nEssGroups > 0) ? (sumESS / nEssGroups) : 0.0;
+
+            TMatrixDSym finalCovMat = MakeMcmcCovarianceMatrix(fTreeMCMC, fNumBurnInSteps, kTRUE, 0.0, 0.0);
+            fLastPosteriorCov.ResizeTo(finalCovMat.GetNrows(), finalCovMat.GetNcols());
+            fLastPosteriorCov = finalCovMat;
+            fLastRhatVals = rhatVals;
+            fLastEssVals  = essVals;
+
+            WriteDiagnosticsAndCovariance(finalCovMat, rhatVals, essVals);
         }
 
         fCurrentBinIndex++;

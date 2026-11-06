@@ -334,6 +334,13 @@ namespace HS{
             _essFraction = essFraction; 
             _rhatMaxRetries = maxRetries;
         }
+
+     void SetRhatTuningParameters(Int_t initialWindow = 1000, Double_t targetRhat = 1.05, Int_t maxRetries = 6) {
+         SetDiagnosticTuningParameters(initialWindow, targetRhat, _essFraction, maxRetries);
+     }
+     void SetRhatTuningParameters(Int_t initialWindow, Double_t targetRhat, Double_t essFraction, Int_t maxRetries = 6) {
+         SetDiagnosticTuningParameters(initialWindow, targetRhat, essFraction, maxRetries);
+     }
         
      void ChangeNIter(){
        if(_iNIter==_fNumItersVec.size()) return;

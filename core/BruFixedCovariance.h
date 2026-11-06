@@ -67,15 +67,28 @@ namespace FIT {
 			       std::vector<Int_t> Niters = {1000, 10000}, Int_t Nburn = 10, Float_t norm = 0.01, 
 			       float target = 0.234, float accmin = 0.15, float accmax = 0.35);
 
+        BruMcmcFixedCovariance(const TString& covFilePath, const TString& matrixName, 
+			       std::vector<Double_t> Nuser, Int_t Nburn = 10, Float_t norm = 0.01, 
+			       float target = 0.234, float accmin = 0.15, float accmax = 0.35);
+
         // Constructor 2: With initial values file and scale
         BruMcmcFixedCovariance(const TString& covFilePath, const TString& matrixName,
                                const TString& initValuesFile, Double_t initScale = 1.0,
 			       std::vector<Int_t> Niters = {1000, 10000}, Int_t Nburn = 10, Float_t norm = 0.01, 
 			       float target = 0.234, float accmin = 0.15, float accmax = 0.35);
 
+        BruMcmcFixedCovariance(const TString& covFilePath, const TString& matrixName,
+                               const TString& initValuesFile, Double_t initScale,
+			       std::vector<Double_t> Nuser, Int_t Nburn = 10, Float_t norm = 0.01, 
+			       float target = 0.234, float accmin = 0.15, float accmax = 0.35);
+
         // Constructor 3: Directory + minimizer name (e.g., "outBins/", "HSMinuit2")
         BruMcmcFixedCovariance(const TString& resultDir, const TString& resultMinimiser, const TString& matrixName,
 			       std::vector<Int_t> Niters = {1000, 10000}, Int_t Nburn = 10, Float_t norm = 0.01, 
+			       float target = 0.234, float accmin = 0.15, float accmax = 0.35);
+
+        BruMcmcFixedCovariance(const TString& resultDir, const TString& resultMinimiser, const TString& matrixName,
+			       std::vector<Double_t> Nuser, Int_t Nburn = 10, Float_t norm = 0.01, 
 			       float target = 0.234, float accmin = 0.15, float accmax = 0.35);
 
         BruMcmcFixedCovariance() : BruMcmcCovariance() {

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-export BRUFIT=/d/grid17/septian/brufit_dev/brufit_cov/
+export BRUFIT=/d/grid17/septian/brufit_dev/brufit_negative/
 
 # Tell the system where the compiled libraries are
 export LD_LIBRARY_PATH=$BRUFIT/install/lib64:$LD_LIBRARY_PATH
