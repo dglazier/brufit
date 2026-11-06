@@ -367,7 +367,7 @@ namespace FIT {
     }
 
     BruMcmcFixedCovariance::BruMcmcFixedCovariance(const BruMcmcFixedCovariance& other)
-        : BruMcmcCovariance(other),
+        : BruMcmcCovariance(),
           fCovFilePath(other.fCovFilePath),
           fMatrixName(other.fMatrixName),
           fListName(other.fListName),
