@@ -117,6 +117,13 @@ namespace HS{
 
       void SetCyclicParameters(const RooArgList& cyclics) { fCyclicPars.removeAll(); fCyclicPars.add(cyclics); }
 
+      void SetBailoutParameters(Int_t threshold, Double_t minAcc = 0.0) {
+          fBailoutThreshold = threshold;
+          fBailoutAcceptance = minAcc;
+      }
+      Int_t GetBailoutThreshold() const { return fBailoutThreshold; }
+      Double_t GetBailoutAcceptance() const { return fBailoutAcceptance; }
+
    protected :
       bool RunHastings(RooAbsReal* nll);
       void SaveChainToTree();
@@ -198,6 +205,8 @@ namespace HS{
       Double_t fAbsoluteMinAcc=0.001; 
       
       Int_t  fUncorrelateYields=0;
+      Int_t  fBailoutThreshold = 3000;
+      Double_t fBailoutAcceptance = 0.0;
 
       RooArgList fCyclicPars;
 
