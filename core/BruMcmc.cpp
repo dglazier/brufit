@@ -227,6 +227,7 @@ namespace HS{
         if (fChainParams.getSize() > 0) mh.SetChainParameters(fChainParams);
         mh.SetProposalFunction(*fPropFunc);
         mh.SetNumIters(fNumIters);
+        mh.SetBailoutParameters(fBailoutThreshold, fBailoutAcceptance);
 
         if (fBatchSwapFreq > 0 && !fBatchedNLLPointers.empty()) {
             mh.SetBatchedFunctions(fBatchedNLLPointers, fBatchSwapFreq);

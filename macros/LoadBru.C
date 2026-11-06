@@ -26,7 +26,7 @@ void LoadBru(TString Selection = "") {
     // 2. Define paths based on the new 'install' structure
     // Note: We use /include for the refactored headers
     TString incPath = BRUCODE + "/install/include";
-    TString libPath = BRUCODE + "/install/lib";
+    TString libPath = BRUCODE + "/install/lib64";
     TString macPath = BRUCODE + "/macros";
     TString utPath  = BRUCODE + "/utility";
 

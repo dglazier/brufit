@@ -77,10 +77,10 @@ namespace HS{
 
     private:
       Int_t fBailoutThreshold = 3000;
-      Double_t fBailoutAcceptance = 0.01;
+      Double_t fBailoutAcceptance = 0.0;
       
     public:
-      void SetBailoutParameters(Int_t threshold, Double_t minAcc) {
+      void SetBailoutParameters(Int_t threshold, Double_t minAcc = 0.0) {
           fBailoutThreshold = threshold;
           fBailoutAcceptance = minAcc;
       }

@@ -107,7 +107,7 @@ namespace HS{
         if (totalProposals % 1000 == 0) {
             double currentAcc = (double)icount / totalProposals;
             
-            if (totalProposals >= fBailoutThreshold && currentAcc < fBailoutAcceptance) {
+            if (fBailoutAcceptance > 0.0 && totalProposals >= fBailoutThreshold && currentAcc < fBailoutAcceptance) {
                 std::cout << "\nBruMetropolisHastings: WARNING - Fast Bailout Triggered! "
                           << "Acceptance is critically low (" << currentAcc * 100 << "%) after " 
                           << totalProposals << " proposals. Aborting chain to allow immediate retuning." << std::endl;

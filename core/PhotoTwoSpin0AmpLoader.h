@@ -455,7 +455,7 @@ TString SimplifyAll(TString moment){
   }
 
   ////////////////////////////////////////////////////////////////////////////////////////
-  void LoadPartialWaves(Setup& setup,Int_t lmax, Int_t mmax,Int_t nRefl=2,Bool_t onlyEven=true,Bool_t negm=1){
+  void LoadPartialWaves(Setup& setup,Int_t lmax, Int_t mmax,Int_t nRefl=2,Bool_t onlyEven=true,Bool_t negm=1,Bool_t normalise=true){
     /// Generate the H equation in terms of amplitudes
     /// a_l_m is used for +ve reflectivty amps and b_l_m -ve
     /// The final amplitude is constrained to = sqrt(1 - others_squared )
@@ -488,20 +488,20 @@ TString SimplifyAll(TString moment){
 	if(negm==0&&im<0) continue;
 	counter++;
 	if(onlyEven == true) if(il%2==1) continue;
-	if(counter!=nwaves){//not final parameter for normalisation
+	if(!normalise || counter!=nwaves){//not final parameter for normalisation
 	  setup.LoadParameter(Form("a_%d_%d[0,-1,1]",il,im));
-	  forNormalise+=Form("-@a_%d_%d[]*@a_%d_%d[]",il,im,il,im);
+	  if(normalise) forNormalise+=Form("-@a_%d_%d[]*@a_%d_%d[]",il,im,il,im);
 	}
 
 	setup.LoadParameter(Form("aphi_%d_%d[0,%lf,%lf]",il,im,-TMath::Pi(),TMath::Pi()));
 
 	if(nRefl==2){
 	  setup.LoadParameter(Form("b_%d_%d[0,-1,1]",il,im));
-	  forNormalise+=Form("-@b_%d_%d[]*@b_%d_%d[]",il,im,il,im);
+	  if(normalise) forNormalise+=Form("-@b_%d_%d[]*@b_%d_%d[]",il,im,il,im);
 	  setup.LoadParameter(Form("bphi_%d_%d[0,%lf,%lf]",il,im,-TMath::Pi(),TMath::Pi()));
 	}
       
-	if(counter==nwaves){//final parameter for normalisation
+	if(normalise && counter==nwaves){//final parameter for normalisation
 	  forNormalise+=")";
 	  //	setup.LoadParameter(Form("a_%d_%d[0,0,1]",il,im));
 	  setup.LoadFormula(Form("a_%d_%d=%s",il,im,forNormalise.Data()));
