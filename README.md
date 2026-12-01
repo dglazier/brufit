@@ -13,7 +13,7 @@ We use an out-of-source build. This keeps your source tree clean of temporary ob
 
 ```bash
 # 1. Clone the repository and enter the directory
-git clone [https://github.com/charlievelas/brufit.git](https://github.com/charlievelas/brufit.git)
+git clone [https://github.com/dglazier/brufit.git](https://github.com/dglazier/brufit.git)
 cd brufit
 
 # 2. Create and enter the build directory
