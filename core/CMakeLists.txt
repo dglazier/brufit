@@ -20,7 +20,7 @@ set(DICTIONARY_HEADERS
     Process.h FitSelector.h PhotoTwoSpin0Amps.h 
     PhotoSpin1Spin0Amps.h Utilities.h
     MCEventCache.h BruEventsPDF.h BruComponentsPDF.h BruEventsHistPDF.h
-    CrossSectionEvaluator.h
+    CrossSectionEvaluator.h MesonExCrossSection.h
 )
 
 ROOT_GENERATE_DICTIONARY(G__${BRUFIT_LIB} ${DICTIONARY_HEADERS} LINKDEF BruFitLinkDef.h)
@@ -41,7 +41,7 @@ add_library(${BRUFIT_LIB} SHARED
     HSMetropolisHastings.cpp Process.cpp FitSelector.cpp 
     PhotoTwoSpin0Amps.cpp PhotoSpin1Spin0Amps.cpp
     MCEventCache.cpp BruEventsPDF.cpp BruComponentsPDF.cpp BruEventsHistPDF.cpp
-    CrossSectionEvaluator.cpp
+    CrossSectionEvaluator.cpp MesonExCrossSection.cpp
     G__${BRUFIT_LIB}.cxx
 )
 
