@@ -68,3 +68,7 @@ dataset*/
 # Old copies of files #
 #######################
 *.old
+
+# Local environment setup #
+###########################
+/set_env.sh
