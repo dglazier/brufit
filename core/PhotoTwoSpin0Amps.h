@@ -93,6 +93,12 @@ namespace HS{
       void SetOnlyEvenWaves(){
 	_OnlyEven=kTRUE;
       }
+      void SetNormalise(Bool_t norm=kTRUE){
+	_Normalise=norm;
+      }
+      Bool_t GetNormalise() const {
+	return _Normalise;
+      }
       void UseCircularPol(){
 	_UseI3=kTRUE;
       }
@@ -150,6 +156,7 @@ namespace HS{
       Bool_t _UseI12=kTRUE;
       Bool_t _HelicityIsCat=kFALSE;
       ComponentsPdfParser  _parser;
+      Bool_t _Normalise=kTRUE;
     };
     
   }

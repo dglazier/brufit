@@ -224,6 +224,7 @@ namespace HS{
         if (fChainParams.getSize() > 0) mh.SetChainParameters(fChainParams);
         mh.SetProposalFunction(*fPropFunc);
         mh.SetNumIters(fNumIters);
+        mh.SetBailoutParameters(fBailoutThreshold, fBailoutAcceptance);
 
         if (fBatchSwapFreq > 0 && !fBatchedNLLPointers.empty()) {
             mh.SetBatchedFunctions(fBatchedNLLPointers, fBatchSwapFreq);
@@ -1374,6 +1375,10 @@ namespace HS{
         RestorePhase2Params();
         if (_fNumItersVec.size() >= 3) {
             SetNumIters(_fNumItersVec[2]);
+        } else if (_fNumItersVec.size() == 2) {
+            SetNumIters(_fNumItersVec[1]);
+        } else if (_fNumItersVec.size() == 1) {
+            SetNumIters(_fNumItersVec[0]);
         }
         SetProposalFunction(_propCov);
         std::cout << "\n*** Launching Official Covariance Chain (Scale: "
